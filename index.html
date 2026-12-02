@@ -3,7 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>바코드 · QR코드 생성기</title>
+<title>무료 바코드 생성기 · QR코드 만들기 | CODE128, EAN-13, ITF-14 일괄 생성</title>
+<meta name="description" content="무료 온라인 바코드 생성기. CODE128, CODE39, EAN-13, EAN-8, UPC-A, ITF-14 바코드와 QR코드를 여러 개 한 번에 만들고 PNG로 저장하거나 바로 인쇄하세요. 송장번호·상품코드·물류 박스 라벨에 사용할 수 있고 회원가입이 필요 없습니다.">
+<meta name="keywords" content="바코드 생성기, 바코드 만들기, QR코드 생성기, QR코드 만들기, CODE128, EAN-13, ITF-14, 물류 바코드, 송장번호 바코드, 바코드 일괄 생성, 무료 바코드">
+<meta name="google-site-verification" content="wL2BaRT6txa-Cg6mTctXOA5n0pPANSFql9-vdtI1WfI" />
+<link rel="canonical" href="https://whtnqja1991-ctrl.github.io/Barcode-Creator/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="무료 바코드 생성기 · QR코드 만들기">
+<meta property="og:description" content="CODE128, EAN-13, ITF-14 바코드와 QR코드를 한 번에 여러 개 생성하고 PNG 저장·인쇄까지. 회원가입 없이 무료.">
+<meta property="og:url" content="https://whtnqja1991-ctrl.github.io/Barcode-Creator/">
+<meta property="og:locale" content="ko_KR">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "무료 바코드 생성기 · QR코드 만들기",
+  "url": "https://whtnqja1991-ctrl.github.io/Barcode-Creator/",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "All",
+  "inLanguage": "ko",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+  "description": "CODE128, CODE39, EAN-13, EAN-8, UPC-A, ITF-14 바코드와 QR코드를 여러 개 한 번에 만들고 PNG로 저장하거나 인쇄할 수 있는 무료 온라인 도구"
+}
+</script>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
@@ -55,9 +77,18 @@
   .item.error { border-color: #fecaca; background: #fef2f2; color: var(--err); font-size: 13px; text-align: left; }
   .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 50px 0; }
   .hidden { display: none; }
+  .guide { max-width: 1100px; margin: 0 auto 40px; padding: 0 16px; }
+  .guide .card { line-height: 1.7; font-size: 14px; }
+  .guide h2 { font-size: 18px; margin: 0 0 10px; }
+  .guide h3 { font-size: 15px; margin: 22px 0 6px; }
+  .guide table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  .guide th, .guide td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  .guide th { background: #f8f9fa; }
+  .guide ol, .guide ul { padding-left: 20px; margin: 6px 0; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 0 30px; }
 
   @media print {
-    header, .controls, .result-head, .item .dl, .item.error { display: none !important; }
+    header, .controls, .result-head, .item .dl, .item.error, .guide, footer { display: none !important; }
     body { background: #fff; }
     main { display: block; margin: 0; padding: 0; }
     .card { border: none; padding: 0; }
@@ -68,8 +99,8 @@
 </head>
 <body>
 <header>
-  <h1>바코드 · QR코드 생성기</h1>
-  <p>한 줄에 하나씩 입력하면 여러 개를 한 번에 만들 수 있어요. 모든 처리는 브라우저 안에서만 이루어집니다.</p>
+  <h1>무료 바코드 생성기 · QR코드 만들기</h1>
+  <p>한 줄에 하나씩 입력하면 바코드와 QR코드를 여러 개 한 번에 만들 수 있어요. 회원가입 없이 무료이고, 입력한 내용은 서버로 전송되지 않아요.</p>
 </header>
 
 <main>
@@ -140,6 +171,41 @@
     <div id="results"><div class="empty">내용을 입력하고 [생성하기]를 눌러주세요.</div></div>
   </section>
 </main>
+
+<section class="guide">
+  <div class="card">
+    <h2>바코드 생성기 사용법</h2>
+    <ol>
+      <li>위에서 <b>바코드</b> 또는 <b>QR코드</b> 탭을 선택합니다.</li>
+      <li>송장번호, 상품코드, 로케이션 코드 등 만들 내용을 <b>한 줄에 하나씩</b> 입력합니다. 엑셀에서 열 하나를 복사해 붙여넣으면 한 번에 여러 개가 만들어집니다.</li>
+      <li><b>생성하기</b>를 누른 뒤, 각 코드 아래의 <b>PNG 저장</b>으로 이미지를 내려받거나 <b>인쇄</b> 버튼으로 바로 출력합니다.</li>
+    </ol>
+
+    <h3>바코드 형식별 차이</h3>
+    <table>
+      <tr><th>형식</th><th>입력 가능한 값</th><th>주로 쓰는 곳</th></tr>
+      <tr><td>CODE128</td><td>영문, 숫자, 기호</td><td>송장번호, 주문번호, 창고 로케이션 등 가장 범용적인 물류 바코드</td></tr>
+      <tr><td>CODE39</td><td>대문자, 숫자, 일부 기호</td><td>자산관리 라벨, 공장·산업 현장</td></tr>
+      <tr><td>EAN-13</td><td>숫자 12~13자리</td><td>국내외 소매 상품 바코드 (한국은 880으로 시작)</td></tr>
+      <tr><td>EAN-8</td><td>숫자 7~8자리</td><td>크기가 작은 상품</td></tr>
+      <tr><td>UPC-A</td><td>숫자 11~12자리</td><td>미국·캐나다 소매 상품</td></tr>
+      <tr><td>ITF-14</td><td>숫자 13~14자리</td><td>물류 박스, 외박스(카톤) 라벨</td></tr>
+    </table>
+
+    <h3>QR코드 오류 복원 단계란?</h3>
+    <p>QR코드 일부가 가려지거나 손상돼도 읽을 수 있게 하는 정도입니다. 일반 용도는 M(15%)이면 충분하고, 라벨이 긁히기 쉬운 박스나 현장에서는 Q·H를 쓰면 더 안정적으로 인식됩니다. 단계를 높일수록 QR코드 패턴은 촘촘해집니다.</p>
+
+    <h3>자주 묻는 질문</h3>
+    <ul>
+      <li><b>무료인가요?</b> 네, 개수 제한 없이 무료로 사용할 수 있습니다.</li>
+      <li><b>입력한 정보가 저장되나요?</b> 아니요. 바코드는 사용자의 브라우저 안에서만 만들어지며 어디에도 저장·전송되지 않습니다.</li>
+      <li><b>한글도 QR코드로 만들 수 있나요?</b> 네, 한글과 URL 모두 QR코드로 만들 수 있습니다. (바 형식 바코드는 한글을 지원하지 않습니다.)</li>
+      <li><b>EAN-13이 "생성 실패"로 나와요.</b> EAN-13은 숫자 12자리 또는 체크디지트를 포함한 13자리만 입력할 수 있습니다. 13자리라면 마지막 체크디지트가 맞는지 확인해 주세요.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>무료 바코드 생성기 · QR코드 만들기</footer>
 
 <script>
   let mode = 'barcode';
