@@ -28,6 +28,7 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bwip-js@4.5.1/dist/bwip-js-min.js"></script>
 <style>
   :root {
     --bg: #f4f5f7; --card: #fff; --text: #1f2328; --muted: #6b7280;
@@ -108,6 +109,7 @@
     <div class="tabs">
       <button class="tab active" data-mode="barcode">바코드</button>
       <button class="tab" data-mode="qr">QR코드</button>
+      <button class="tab" data-mode="dm">데이터 매트릭스</button>
     </div>
 
     <label>내용 <span class="hint">(한 줄 = 1개)</span></label>
@@ -157,6 +159,14 @@
       <label class="check"><input type="checkbox" id="qShowText" checked> QR 아래 내용 표시</label>
     </div>
 
+    <!-- 데이터 매트릭스 옵션 -->
+    <div id="dmOpts" class="hidden">
+      <label>크기(px)</label>
+      <input type="number" id="dSize" value="200" min="60" max="1000">
+      <label class="check"><input type="checkbox" id="dShowText" checked> 아래 내용 표시</label>
+      <p class="hint" style="margin-top:10px">물류 피킹·로케이션 라벨에 많이 쓰는 2D 코드예요. 스캐너에서 QR이 안 읽히면 이 형식을 써보세요.</p>
+    </div>
+
     <div class="btns">
       <button class="primary" id="generate">생성하기</button>
       <button class="secondary" id="printBtn">인쇄</button>
@@ -200,6 +210,7 @@
       <li><b>무료인가요?</b> 네, 개수 제한 없이 무료로 사용할 수 있습니다.</li>
       <li><b>입력한 정보가 저장되나요?</b> 아니요. 바코드는 사용자의 브라우저 안에서만 만들어지며 어디에도 저장·전송되지 않습니다.</li>
       <li><b>한글도 QR코드로 만들 수 있나요?</b> 네, 한글과 URL 모두 QR코드로 만들 수 있습니다. (바 형식 바코드는 한글을 지원하지 않습니다.)</li>
+      <li><b>스캐너가 QR코드를 못 읽어요.</b> 물류 현장 스캐너는 2D 코드 중 데이터 매트릭스만 켜져 있는 경우가 많습니다. <b>데이터 매트릭스</b> 탭으로 만들어 보세요. 스캐너 설정에서 QR Code를 켜는 방법도 있습니다.</li>
       <li><b>EAN-13이 "생성 실패"로 나와요.</b> EAN-13은 숫자 12자리 또는 체크디지트를 포함한 13자리만 입력할 수 있습니다. 13자리라면 마지막 체크디지트가 맞는지 확인해 주세요.</li>
     </ul>
   </div>
@@ -218,6 +229,7 @@
       mode = tab.dataset.mode;
       $('barcodeOpts').classList.toggle('hidden', mode !== 'barcode');
       $('qrOpts').classList.toggle('hidden', mode !== 'qr');
+      $('dmOpts').classList.toggle('hidden', mode !== 'dm');
       $('results').innerHTML = '<div class="empty">내용을 입력하고 [생성하기]를 눌러주세요.</div>';
       $('count').textContent = '';
     });
@@ -282,6 +294,37 @@
     return canvas;
   }
 
+  function makeDM(text, withText) {
+    const data = unescape(encodeURIComponent(text));   // 한글 등은 UTF-8 바이트로
+    const probe = document.createElement('canvas');
+    bwipjs.toCanvas(probe, { bcid: 'datamatrix', text: data, scale: 1, paddingwidth: 2, paddingheight: 2 });
+    const size = Number($('dSize').value) || 200;
+    const dispScale = Math.max(2, Math.floor(size / probe.width));
+    const S = 4;
+    const code = document.createElement('canvas');
+    bwipjs.toCanvas(code, { bcid: 'datamatrix', text: data, scale: dispScale * S, paddingwidth: 2, paddingheight: 2, backgroundcolor: 'FFFFFF' });
+
+    const textH = withText ? 28 * S : 0;
+    const canvas = document.createElement('canvas');
+    canvas.width = code.width;
+    canvas.height = code.height + textH;
+    canvas.style.width = (code.width / S) + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(code, 0, 0);
+    if (withText) {
+      ctx.fillStyle = '#000';
+      ctx.font = (14 * S) + 'px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      let t = text;
+      while (ctx.measureText(t).width > canvas.width - 10 * S && t.length > 1) t = t.slice(0, -1);
+      if (t !== text) t = t.slice(0, -1) + '…';
+      ctx.fillText(t, canvas.width / 2, code.height + 18 * S);
+    }
+    return canvas;
+  }
+
   function generate() {
     const lines = $('input').value.split('\n').map(s => s.trim()).filter(Boolean);
     const box = $('results');
@@ -296,7 +339,9 @@
       const item = document.createElement('div');
       item.className = 'item';
       try {
-        const canvas = mode === 'barcode' ? makeBarcode(text) : makeQR(text, $('qShowText').checked);
+        const canvas = mode === 'barcode' ? makeBarcode(text)
+                     : mode === 'qr' ? makeQR(text, $('qShowText').checked)
+                     : makeDM(text, $('dShowText').checked);
         item.appendChild(canvas);
         if (mode === 'barcode' && !$('showText').checked) {
           const l = document.createElement('div');
@@ -308,7 +353,7 @@
         dl.onclick = () => {
           const a = document.createElement('a');
           a.href = canvas.toDataURL('image/png');
-          a.download = (mode === 'barcode' ? 'barcode_' : 'qr_') + safeName(text) + '.png';
+          a.download = ({ barcode: 'barcode_', qr: 'qr_', dm: 'datamatrix_' })[mode] + safeName(text) + '.png';
           a.click();
         };
         item.appendChild(dl);
