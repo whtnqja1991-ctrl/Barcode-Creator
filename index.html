@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>바코드 · QR코드 생성기</title>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --text: #1f2328; --muted: #6b7280;
+    --line: #e3e5e8; --accent: #2563eb; --accent-dark: #1d4ed8; --err: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 18px 24px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  main { max-width: 1100px; margin: 24px auto; padding: 0 16px; display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .tab {
+    flex: 1; padding: 10px; border: 1px solid var(--line); background: #fafafa;
+    border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--muted);
+  }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+  .hint { font-size: 12px; color: var(--muted); font-weight: 400; }
+  textarea, select, input[type=number] {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 7px;
+    font-size: 14px; font-family: inherit; background: #fff;
+  }
+  textarea { min-height: 140px; resize: vertical; font-family: Consolas, monospace; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .check { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 12px; font-weight: 400; }
+  .btns { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  button.primary, button.secondary {
+    padding: 10px 14px; border-radius: 7px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid var(--accent);
+  }
+  button.primary { background: var(--accent); color: #fff; flex: 1; }
+  button.primary:hover { background: var(--accent-dark); }
+  button.secondary { background: #fff; color: var(--accent); }
+  .result-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .result-head h2 { font-size: 16px; margin: 0; }
+  #count { color: var(--muted); font-size: 13px; }
+  #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .item { border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: center; background: #fff; }
+  .item canvas { max-width: 100%; height: auto; }
+  .item .label { font-size: 12px; color: var(--muted); margin-top: 6px; word-break: break-all; }
+  .item .dl { margin-top: 8px; font-size: 12px; padding: 5px 10px; border: 1px solid var(--line); background: #fafafa; border-radius: 6px; cursor: pointer; }
+  .item.error { border-color: #fecaca; background: #fef2f2; color: var(--err); font-size: 13px; text-align: left; }
+  .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 50px 0; }
+  .hidden { display: none; }
+
+  @media print {
+    header, .controls, .result-head, .item .dl, .item.error { display: none !important; }
+    body { background: #fff; }
+    main { display: block; margin: 0; padding: 0; }
+    .card { border: none; padding: 0; }
+    #results { gap: 10mm; }
+    .item { border: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>바코드 · QR코드 생성기</h1>
+  <p>한 줄에 하나씩 입력하면 여러 개를 한 번에 만들 수 있어요. 모든 처리는 브라우저 안에서만 이루어집니다.</p>
+</header>
+
+<main>
+  <section class="card controls">
+    <div class="tabs">
+      <button class="tab active" data-mode="barcode">바코드</button>
+      <button class="tab" data-mode="qr">QR코드</button>
+    </div>
+
+    <label>내용 <span class="hint">(한 줄 = 1개)</span></label>
+    <textarea id="input" placeholder="예)&#10;ACI-20261202-001&#10;ACI-20261202-002"></textarea>
+
+    <!-- 바코드 옵션 -->
+    <div id="barcodeOpts">
+      <label>바코드 형식</label>
+      <select id="format">
+        <option value="CODE128">CODE128 (영문·숫자·기호, 가장 범용)</option>
+        <option value="CODE39">CODE39 (대문자·숫자)</option>
+        <option value="EAN13">EAN-13 (상품 바코드, 숫자 12~13자리)</option>
+        <option value="EAN8">EAN-8 (숫자 7~8자리)</option>
+        <option value="UPC">UPC-A (숫자 11~12자리)</option>
+        <option value="ITF14">ITF-14 (물류 박스, 숫자 13~14자리)</option>
+      </select>
+      <div class="row">
+        <div>
+          <label>막대 두께</label>
+          <input type="number" id="bWidth" value="2" min="1" max="6">
+        </div>
+        <div>
+          <label>높이(px)</label>
+          <input type="number" id="bHeight" value="80" min="20" max="300">
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="showText" checked> 바코드 아래 글자 표시</label>
+    </div>
+
+    <!-- QR 옵션 -->
+    <div id="qrOpts" class="hidden">
+      <div class="row">
+        <div>
+          <label>크기(px)</label>
+          <input type="number" id="qSize" value="200" min="80" max="1000">
+        </div>
+        <div>
+          <label>오류 복원</label>
+          <select id="ecl">
+            <option value="L">L (7%)</option>
+            <option value="M" selected>M (15%)</option>
+            <option value="Q">Q (25%)</option>
+            <option value="H">H (30%)</option>
+          </select>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="qShowText" checked> QR 아래 내용 표시</label>
+    </div>
+
+    <div class="btns">
+      <button class="primary" id="generate">생성하기</button>
+      <button class="secondary" id="printBtn">인쇄</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="result-head">
+      <h2>결과</h2>
+      <span id="count"></span>
+    </div>
+    <div id="results"><div class="empty">내용을 입력하고 [생성하기]를 눌러주세요.</div></div>
+  </section>
+</main>
+
+<script>
+  let mode = 'barcode';
+  const $ = id => document.getElementById(id);
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      mode = tab.dataset.mode;
+      $('barcodeOpts').classList.toggle('hidden', mode !== 'barcode');
+      $('qrOpts').classList.toggle('hidden', mode !== 'qr');
+      $('results').innerHTML = '<div class="empty">내용을 입력하고 [생성하기]를 눌러주세요.</div>';
+      $('count').textContent = '';
+    });
+  });
+
+  function safeName(s) {
+    return s.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60) || 'code';
+  }
+
+  function makeBarcode(text) {
+    const canvas = document.createElement('canvas');
+    let valid = true;
+    JsBarcode(canvas, text, {
+      format: $('format').value,
+      width: Number($('bWidth').value) || 2,
+      height: Number($('bHeight').value) || 80,
+      displayValue: $('showText').checked,
+      margin: 10,
+      fontSize: 16,
+      valid: v => { valid = v; }
+    });
+    if (!valid) throw new Error('이 형식에 맞지 않는 값입니다');
+    return canvas;
+  }
+
+  function makeQR(text, withText) {
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; // 한글 지원
+    const qr = qrcode(0, $('ecl').value);
+    qr.addData(text, 'Byte');
+    qr.make();
+
+    const size = Number($('qSize').value) || 200;
+    const n = qr.getModuleCount();
+    const quiet = 4;                         // 테두리 여백(모듈 수)
+    const cell = Math.max(1, Math.floor(size / (n + quiet * 2)));
+    const qrPx = cell * (n + quiet * 2);
+    const textH = withText ? 28 : 0;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = qrPx;
+    canvas.height = qrPx + textH;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#000';
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+      }
+    }
+    if (withText) {
+      ctx.font = '14px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      let t = text;
+      while (ctx.measureText(t).width > qrPx - 10 && t.length > 1) t = t.slice(0, -1);
+      if (t !== text) t = t.slice(0, -1) + '…';
+      ctx.fillText(t, qrPx / 2, qrPx + 16);
+    }
+    return canvas;
+  }
+
+  function generate() {
+    const lines = $('input').value.split('\n').map(s => s.trim()).filter(Boolean);
+    const box = $('results');
+    box.innerHTML = '';
+    if (!lines.length) {
+      box.innerHTML = '<div class="empty">내용을 입력해 주세요.</div>';
+      $('count').textContent = '';
+      return;
+    }
+    let ok = 0, fail = 0;
+    lines.forEach(text => {
+      const item = document.createElement('div');
+      item.className = 'item';
+      try {
+        const canvas = mode === 'barcode' ? makeBarcode(text) : makeQR(text, $('qShowText').checked);
+        item.appendChild(canvas);
+        if (mode === 'barcode' && !$('showText').checked) {
+          const l = document.createElement('div');
+          l.className = 'label'; l.textContent = text;
+          item.appendChild(l);
+        }
+        const dl = document.createElement('button');
+        dl.className = 'dl'; dl.textContent = 'PNG 저장';
+        dl.onclick = () => {
+          const a = document.createElement('a');
+          a.href = canvas.toDataURL('image/png');
+          a.download = (mode === 'barcode' ? 'barcode_' : 'qr_') + safeName(text) + '.png';
+          a.click();
+        };
+        item.appendChild(dl);
+        ok++;
+      } catch (e) {
+        item.classList.add('error');
+        item.innerHTML = '<b>생성 실패</b><br>' + text.replace(/</g, '&lt;') + '<br><small>' + (e.message || e) + '</small>';
+        fail++;
+      }
+      box.appendChild(item);
+    });
+    $('count').textContent = `성공 ${ok}개` + (fail ? ` · 실패 ${fail}개` : '');
+  }
+
+  $('generate').addEventListener('click', generate);
+  $('input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) generate();
+  });
+  $('printBtn').addEventListener('click', () => window.print());
+</script>
+</body>
+</html>
